@@ -1371,10 +1371,495 @@ body {
 
 /* Print ERS Ticket */
 @media print {
-  .demo-ribbon, .site-header, .site-footer, .no-print, .toast-container, .modal-backdrop {
+  .demo-ribbon, .site-header, .site-footer, .no-print, .toast-container, .modal-backdrop, .compare-dock {
     display: none !important;
   }
   body { background: #fff; }
   .page-container { max-width: none; padding: 0; }
   .ers-ticket { border: 1px solid #000; }
+}
+
+/* =====================================================================
+   Global Rail Super-App Components (Dark Mode + SmartEX / DB / Trainline
+   / SBB / LNER / 12306 Inspired Patterns)
+   ===================================================================== */
+body.dark-mode {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --border-light: #283548;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --navy-soft: #172554;
+  --navy: #60a5fa;
+  --navy-dark: #3b82f6;
+  --green-bg: #052e16;
+  --amber-bg: #451a03;
+  --red-bg: #450a0a;
+}
+body.dark-mode .site-header,
+body.dark-mode .booking-card,
+body.dark-mode .card,
+body.dark-mode .train-card,
+body.dark-mode .service-tile,
+body.dark-mode .filters-card,
+body.dark-mode .results-summary,
+body.dark-mode .modal-panel,
+body.dark-mode .ers-ticket,
+body.dark-mode .input,
+body.dark-mode .select {
+  background: var(--surface);
+  color: var(--text);
+}
+body.dark-mode .ers-meta-grid,
+body.dark-mode .pax-row,
+body.dark-mode .train-card-footer,
+body.dark-mode .coach-box,
+body.dark-mode .class-box {
+  background: #172033;
+}
+body.dark-mode .modify-bar { background: #0b1630; }
+body.dark-mode .btn-navy { background: #2563eb; color: #fff; }
+body.dark-mode .nav-link.btn-login-nav { background: #2563eb; }
+body.dark-mode .booking-card-top-links { background: #0f2454; }
+body.dark-mode .alert-strip { background: #2b2113; border-color: #7c4a1d; color: #fed7aa; }
+
+.currency-select {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+/* Global Attribution Badges */
+.badge-global {
+  display: inline-block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #e0e7ff;
+  color: #1e3a8a;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.badge-global.jp { background: #fee2e2; color: #991b1b; }
+.badge-global.de { background: #fef3c7; color: #92400e; }
+.badge-global.uk { background: #dbeafe; color: #1e40af; }
+.badge-global.ch { background: #dcfce7; color: #166534; }
+.badge-global.cn { background: #fae8ff; color: #86198f; }
+.badge-global.in { background: #ffedd5; color: #9a3412; }
+
+/* Live Ticker & KPI Stats Strip on Home */
+.live-ticker {
+  background: #0d1d3d;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  padding: 7px 16px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.ticker-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ticker-label {
+  background: #ef4444;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 800;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+  animation: pulseLive 1.8s ease-in-out infinite;
+}
+@keyframes pulseLive {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+.ticker-track {
+  display: flex;
+  gap: 28px;
+  animation: tickerScroll 34s linear infinite;
+}
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy);
+  border-radius: 6px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.kpi-card.accent { border-left-color: var(--saffron); }
+.kpi-card.green { border-left-color: var(--green); }
+.kpi-val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.1;
+}
+.kpi-lbl {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Global Feature Showcase Matrix on Home */
+.global-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+.gm-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.gm-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--navy); }
+.gm-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gm-title { font-weight: 800; color: var(--navy); font-size: 0.96rem; margin: 0; }
+.gm-desc { font-size: 0.82rem; color: var(--text-muted); margin: 0; line-height: 1.45; }
+
+/* Corridor Matrix & Festival Demand Meter */
+.corridor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+.corridor-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 13px 15px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.corridor-card:hover { border-color: var(--saffron); box-shadow: var(--shadow); }
+.corridor-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--navy); }
+.corridor-price { color: var(--saffron-dark); font-size: 0.95rem; }
+.demand-bar { height: 5px; background: var(--border-light); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.demand-bar > span { display: block; height: 100%; }
+
+/* Train Card Enhancements: CO2, Crowding, SplitSave, Coach Composition */
+.train-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.meta-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.meta-pill.eco { background: #ecfdf5; border-color: #86efac; color: #065f46; }
+.meta-pill.split { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+.meta-pill.crowd-low { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.meta-pill.crowd-med { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.meta-pill.crowd-high { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+.coach-comp-wrap {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: 5px;
+}
+body.dark-mode .coach-comp-wrap { background: #141c2f; }
+.coach-comp-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--navy);
+  margin-bottom: 7px;
+}
+.coach-comp-rail {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.comp-car {
+  min-width: 48px;
+  border-radius: 4px 4px 2px 2px;
+  padding: 4px 5px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  border-bottom: 3px solid rgba(0,0,0,0.28);
+  flex-shrink: 0;
+}
+.comp-car.loco { background: #0f172a; min-width: 58px; border-radius: 10px 4px 2px 2px; }
+.comp-car.util { background: #64748b; }
+.comp-car.first { background: #991b1b; }
+.comp-car.ac2 { background: #1d4ed8; }
+.comp-car.ac3 { background: #0f766e; }
+.comp-car.cc { background: #0369a1; }
+.comp-car.sl { background: #475569; }
+.comp-car.gen { background: #71717a; }
+.comp-car.pantry { background: #d97706; }
+.comp-code { display: block; font-size: 0.72rem; }
+.comp-lbl { display: block; font-weight: 600; opacity: 0.9; font-size: 0.62rem; }
+
+/* Multimodal Transfer Card (SBB) */
+.multimodal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+.mm-box {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: var(--surface);
+  font-size: 0.8rem;
+}
+.mm-box h4 { margin: 0 0 6px; color: var(--navy); font-size: 0.84rem; }
+.mm-row { display: flex; gap: 6px; margin-bottom: 4px; color: var(--text-muted); }
+
+/* SmartEX Interactive Seat Map Picker */
+.seat-map-wrap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  background: #f8fafd;
+  margin-top: 12px;
+}
+body.dark-mode .seat-map-wrap { background: #111827; }
+.seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.seat-grid {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+}
+.seat-btn {
+  padding: 6px 4px;
+  border-radius: 4px;
+  border: 1.5px solid #94a3b8;
+  background: #fff;
+  color: #1e293b;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.08s, border-color 0.12s;
+}
+.seat-btn:hover:not(:disabled) { border-color: var(--saffron); transform: scale(1.04); }
+.seat-btn.occupied { background: #e2e8f0; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+.seat-btn.selected { background: var(--saffron); border-color: var(--saffron-dark); color: #fff; }
+.seat-btn.quiet { box-shadow: inset 0 -3px 0 #0ea5e9; }
+
+/* China 12306 Seat Letter Preference Pills */
+.pref-letter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.letter-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--navy);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.letter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+/* e-Catering Grid */
+.catering-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.meal-card {
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.meal-card.selected { border-color: var(--saffron); background: #fff6ee; }
+body.dark-mode .meal-card.selected { background: #3b1d0b; }
+
+/* Station Electronic Departure Board (Split-Flap Style) */
+.led-board {
+  background: #0b1120;
+  color: #f8fafc;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 3px solid #1e293b;
+  box-shadow: var(--shadow-lg);
+}
+.led-head {
+  background: #172554;
+  padding: 12px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid #fb792b;
+}
+.led-head h3 { margin: 0; color: #fde68a; letter-spacing: 0.06em; font-family: "Courier New", monospace; }
+.led-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Courier New", monospace;
+  font-size: 0.86rem;
+}
+.led-table th {
+  text-align: left;
+  padding: 9px 12px;
+  background: #111827;
+  color: #93c5fd;
+  font-size: 0.74rem;
+  border-bottom: 1px solid #334155;
+}
+.led-table td {
+  padding: 10px 12px;
+  border-bottom: 1px dashed #1e293b;
+  color: #fef08a;
+}
+.led-status-on { color: #4ade80 !important; font-weight: 800; }
+.led-status-del { color: #fb923c !important; font-weight: 800; }
+
+/* Live Train Running Progress */
+.live-track-bar {
+  position: relative;
+  height: 10px;
+  background: var(--border);
+  border-radius: 6px;
+  margin: 18px 0 10px;
+}
+.live-track-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--saffron));
+  border-radius: 6px;
+}
+.live-train-pin {
+  position: absolute;
+  top: -11px;
+  transform: translateX(-50%);
+  background: var(--navy);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+
+/* Sticky Train Comparison Dock */
+.compare-dock {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy-dark);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  border: 2px solid var(--saffron);
+  z-index: 220;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: 94vw;
+}
+.compare-chip {
+  background: rgba(255,255,255,0.14);
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.compare-chip button {
+  background: none;
+  border: none;
+  color: #fca5a5;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Two-Column Tool Grid */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .multimodal-grid { grid-template-columns: 1fr; }
+  .live-ticker { display: none; }
 }

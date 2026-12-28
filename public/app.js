@@ -12,6 +12,7 @@
     .replace(/'/g, '&#39;');
 
   const formatINR = (n) => {
+    if (window.GLOBAL_RAIL?.formatMoney) return window.GLOBAL_RAIL.formatMoney(n);
     const num = Number(n) || 0;
     return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
   };
@@ -80,8 +81,24 @@
       availableOnly: false,
       pwdConcession: false,
       passConcession: false,
+      roundTrip: false,
+      returnDate: todayISO(4),
     },
     results: null,
+    compareList: [], // train numbers (max 3)
+    expandedExtras: {}, // `${trainNumber}` -> 'coach' | 'mm' | null
+    liveStatusResult: null,
+    boardStation: 'NDLS',
+    tools: {
+      calcDist: 1384,
+      calcClass: '3A',
+      calcQuota: 'GN',
+      delayFare: 2200,
+      delayMin: 45,
+      co2Dist: 1384,
+    },
+    seatPickerCoach: 1,
+    checkedInPnrs: new Set(),
     filters: {
       classes: new Set(),
       types: new Set(),
@@ -427,6 +444,7 @@
   function renderView() {
     const root = document.getElementById('appRoot');
     if (!root) return;
+    if (state.view !== 'results') document.getElementById('compareDock')?.remove();
     switch (state.view) {
       case 'results':
         renderResultsView(root);
@@ -445,6 +463,15 @@
         break;
       case 'charts':
         renderChartsView(root);
+        break;
+      case 'live-status':
+        renderLiveStatusView(root);
+        break;
+      case 'station-board':
+        renderStationBoardView(root);
+        break;
+      case 'tools':
+        renderToolsView(root);
         break;
       case 'my-bookings':
         renderMyBookingsView(root);
@@ -469,8 +496,29 @@
     ];
     const quotaOpts = Object.entries(state.meta.quotas || {}).map(([k, v]) => [k, v.label]);
     const latestAlert = state.meta.alerts?.[0];
+    const tickerItems = (state.trainsCatalog.slice(0, 8)).map((t) => {
+      const d = Math.round(window.GLOBAL_RAIL.detHash(`tk:${t.number}`) * 14);
+      return `<span><strong>${esc(t.number)}</strong> ${esc(t.name)} (${esc(t.origin)}→${esc(t.destination)}) • <span style="color:${d <= 3 ? '#4ade80' : '#fb923c'}">${d <= 3 ? 'ON TIME' : `+${d}m`}</span></span>`;
+    }).join('');
+    const trending = [
+      { from: 'NDLS', to: 'MMCT', tag: 'Rajdhani', fare: 2580, demand: 88, dur: '15h 40m' },
+      { from: 'NDLS', to: 'BSB', tag: 'Vande Bharat', fare: 1790, demand: 92, dur: '08h 00m' },
+      { from: 'NDLS', to: 'HWH', tag: 'Rajdhani', fare: 2680, demand: 84, dur: '17h 05m' },
+      { from: 'NDLS', to: 'BPL', tag: 'Shatabdi', fare: 1620, demand: 66, dur: '08h 40m' },
+      { from: 'MMCT', to: 'ADI', tag: 'Shatabdi', fare: 1210, demand: 72, dur: '06h 20m' },
+      { from: 'MAS', to: 'SBC', tag: 'Vande Bharat', fare: 1095, demand: 78, dur: '04h 30m' },
+      { from: 'NDLS', to: 'MAS', tag: 'Superfast', fare: 2150, demand: 81, dur: '33h 10m' },
+      { from: 'NDLS', to: 'SBC', tag: 'Rajdhani', fare: 3320, demand: 76, dur: '33h 30m' },
+    ];
 
     root.innerHTML = `
+      <div class="live-ticker">
+        <div class="ticker-inner">
+          <span class="ticker-label">● LIVE NETWORK</span>
+          <div class="ticker-track">${tickerItems}${tickerItems}</div>
+        </div>
+      </div>
+
       <section class="hero-banner">
         <div class="hero-grid">
           <div class="booking-card">
@@ -479,7 +527,7 @@
               <button type="button" id="heroChartsBtn">CHARTS / VACANCY</button>
             </div>
             <div class="booking-card-body">
-              <h1>BOOK TICKET</h1>
+              <h1>BOOK TICKET <span class="badge-global in">Global Rail v2</span></h1>
               <form id="homeSearchForm" class="search-form-grid" autocomplete="off">
                 <div class="station-pair">
                   <div class="field">
@@ -512,11 +560,16 @@
                   </select>
                 </div>
 
-                <div class="field full">
+                <div class="field">
                   <label for="journeyQuota">Quota</label>
                   <select id="journeyQuota" class="select">
                     ${quotaOpts.map(([k, lbl]) => `<option value="${esc(k)}" ${state.search.quota === k ? 'selected' : ''}>${esc(lbl)} (${esc(k)})</option>`).join('')}
                   </select>
+                </div>
+
+                <div class="field">
+                  <label for="returnDate">Return Date <span class="muted" style="font-size:.66rem">(Optional)</span></label>
+                  <input id="returnDate" class="input" type="date" value="${state.search.roundTrip ? esc(state.search.returnDate) : ''}" min="${todayISO(0)}" max="${todayISO(60)}" />
                 </div>
 
                 <div class="checkbox-grid">
@@ -535,11 +588,11 @@
           </div>
 
           <div class="hero-right">
-            <h2>INDIAN RAILWAYS</h2>
-            <p class="hero-tagline">Safety &nbsp;|&nbsp; Security &nbsp;|&nbsp; Punctuality</p>
+            <h2>TARIANIS IRCTC</h2>
+            <p class="hero-tagline">India + Japan + Europe + Switzerland + China Rail UX Combined</p>
             <div class="hero-illustration">
               <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;color:#ffd5b8;">Popular Simulated Routes</div>
-              <div style="font-size:.82rem;color:#dce5f8;">Click any route below to inspect live demo trains, intermediate stops, fares, and seat availability.</div>
+              <div style="font-size:.82rem;color:#dce5f8;">Explore live schedules, coach layouts, SplitSave savings, CO₂ footprint, seat maps &amp; electronic departure boards.</div>
               <div class="hero-route-chips">
                 ${(state.meta.popularRoutes || []).map((r) => `
                   <button type="button" class="route-chip" data-route="${esc(r.from)}:${esc(r.to)}">${esc(r.from)} → ${esc(r.to)}</button>
@@ -555,6 +608,14 @@
       </section>
 
       <section class="section-wrap">
+        <div class="kpi-strip">
+          <div class="kpi-card"><div class="kpi-val">${state.stations.length || 38}</div><div class="kpi-lbl">Connected Stations</div></div>
+          <div class="kpi-card accent"><div class="kpi-val">${state.trainsCatalog.length || 29}</div><div class="kpi-lbl">Active Express Trains</div></div>
+          <div class="kpi-card green"><div class="kpi-val">94.2%</div><div class="kpi-lbl">Simulated On-Time Index</div></div>
+          <div class="kpi-card"><div class="kpi-val">88%</div><div class="kpi-lbl">Lower CO₂ vs Flying</div></div>
+          <div class="kpi-card accent"><div class="kpi-val">6</div><div class="kpi-lbl">Global Rail UX Engines</div></div>
+        </div>
+
         ${latestAlert ? `
           <div class="alert-strip">
             <div><strong>${esc(latestAlert.title)}:</strong> ${esc(latestAlert.message)}</div>
@@ -562,32 +623,110 @@
           </div>
         ` : ''}
 
-        <h2 class="section-title mt-16">Explore Tarianis Irctc Services</h2>
+        <h2 class="section-title mt-16">Global Rail Innovations Built Into Tarianis Irctc</h2>
+        <div class="global-matrix">
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">Interactive Coach Seat Map</h3><span class="badge-global jp">Japan SmartEX</span></div>
+              <p class="gm-desc mt-8">Tap exact berths or seats on a visual coach layout with Quiet Zone, Power Socket, Table, Forward-Facing &amp; Luggage markers during booking.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="gmSeatBtn">Try in Train Search →</button>
+          </div>
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">Coach Composition &amp; Live Status</h3><span class="badge-global de">Germany DB</span></div>
+              <p class="gm-desc mt-8">Graphical <em>Wagenstandsanzeiger</em> showing exact platform coach order, Quiet cars, Dining car, plus real-time speed &amp; delay tracking + Komfort Check-In.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="live-status">Open Live Status →</button>
+          </div>
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">SplitSave, Crowding &amp; Delay Repay</h3><span class="badge-global uk">UK Trainline / LNER</span></div>
+              <p class="gm-desc mt-8">Smart split-ticket savings badges, coach busyness bars, multi-currency switcher (INR/USD/EUR/GBP/JPY), and automatic Delay Repay calculator.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="tools">Open Fare &amp; Repay Tools →</button>
+          </div>
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">Multimodal &amp; CO₂ Footprint</h3><span class="badge-global ch">Switzerland SBB</span></div>
+              <p class="gm-desc mt-8">First/last-mile Metro, Cab, Ferry &amp; Bus transfer info for major stations plus per-train CO₂ savings comparison vs flights and cars.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="tools">Compare CO₂ Impact →</button>
+          </div>
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">Seat Letter Grid &amp; Auto-Queue</h3><span class="badge-global cn">China 12306</span></div>
+              <p class="gm-desc mt-8">Fast Window (A/F), Aisle (C/D), Middle (B) preference selector, peak demand meters on corridors, and simulated auto-waitlist backup queue.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="station-board">View Departure Board →</button>
+          </div>
+          <div class="gm-card">
+            <div>
+              <div class="gm-head"><h3 class="gm-title">Quotas, RAC/WL &amp; ERS e-Ticket</h3><span class="badge-global in">India IRCTC</span></div>
+              <p class="gm-desc mt-8">Full General/Tatkal/Premium Tatkal/Ladies/Senior/Divyaang quotas, waitlist confirmation probability, Master List autofill, e-Catering &amp; printable ERS slip.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="pnr-status">Check Sample PNR →</button>
+          </div>
+        </div>
+
+        <h2 class="section-title mt-16">Trending Corridors &amp; Demand Meter</h2>
+        <div class="corridor-grid">
+          ${trending.map((c) => {
+            const color = c.demand > 85 ? '#ef4444' : (c.demand > 72 ? '#f59e0b' : '#22c55e');
+            return `
+              <div class="corridor-card" data-route="${esc(c.from)}:${esc(c.to)}">
+                <div class="corridor-top">
+                  <span>${esc(c.from)} → ${esc(c.to)}</span>
+                  <span class="corridor-price">from ${formatINR(c.fare)}</span>
+                </div>
+                <div class="muted mt-8">${esc(c.tag)} • ${esc(c.dur)} • Demand: <strong>${c.demand}%</strong></div>
+                <div class="demand-bar"><span style="width:${c.demand}%;background:${color}"></span></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <h2 class="section-title mt-16">All Rail Services</h2>
         <div class="services-grid">
+          <div class="service-tile" data-service="live">
+            <div class="service-icon">🚆</div>
+            <h3>Live Train Status</h3>
+            <p>Track train speed, current halt &amp; simulated delay.</p>
+          </div>
+          <div class="service-tile" data-service="board">
+            <div class="service-icon">📺</div>
+            <h3>Station Board</h3>
+            <p>Electronic LED departures &amp; platform board.</p>
+          </div>
           <div class="service-tile" data-service="pnr">
             <div class="service-icon">🎫</div>
             <h3>PNR Status</h3>
-            <p>Check booking, current berth &amp; confirmation probability.</p>
+            <p>Check booking, berth &amp; confirmation probability.</p>
           </div>
           <div class="service-tile" data-service="schedule">
             <div class="service-icon">🗓️</div>
             <h3>Train Schedule</h3>
-            <p>Full stop-by-stop route timeline, halts &amp; platforms.</p>
+            <p>Stop-by-stop route timeline &amp; platforms.</p>
           </div>
           <div class="service-tile" data-service="charts">
             <div class="service-icon">📊</div>
             <h3>Charts / Vacancy</h3>
-            <p>Coach-wise vacant berth distribution by class.</p>
+            <p>Coach-wise vacant berth bars by class.</p>
+          </div>
+          <div class="service-tile" data-service="tools">
+            <div class="service-icon">🧮</div>
+            <h3>Fare &amp; Delay Repay</h3>
+            <p>Estimate fare, GST, CO₂ &amp; delay compensation.</p>
           </div>
           <div class="service-tile" data-service="bookings">
             <div class="service-icon">🧾</div>
             <h3>My Bookings</h3>
-            <p>Download ERS e-Tickets or cancel &amp; track refunds.</p>
+            <p>ERS e-Tickets, Komfort Check-In &amp; refunds.</p>
           </div>
           <div class="service-tile" data-service="profile">
             <div class="service-icon">👥</div>
             <h3>Master List</h3>
-            <p>Save frequent travelers &amp; Demo RailWallet balance.</p>
+            <p>Frequent travelers &amp; Demo RailWallet.</p>
           </div>
         </div>
       </section>
@@ -631,6 +770,7 @@
       const from = resolveStationCode(fromInput.value);
       const to = resolveStationCode(toInput.value);
       const date = document.getElementById('journeyDate').value;
+      const returnDate = document.getElementById('returnDate').value;
       const travelClass = document.getElementById('journeyClass').value;
       const pwd = document.getElementById('chkPwd').checked;
       const quota = pwd ? 'HP' : document.getElementById('journeyQuota').value;
@@ -640,6 +780,8 @@
         to,
         toLabel: stationDisplayLabel(to),
         date,
+        roundTrip: Boolean(returnDate),
+        returnDate: returnDate || date,
         class: travelClass,
         quota,
         flexible: document.getElementById('chkFlex').checked,
@@ -649,18 +791,13 @@
       });
     });
 
-    document.getElementById('tryDemoBtn').addEventListener('click', () => {
-      runTrainSearch({
-        from: 'NDLS',
-        fromLabel: stationDisplayLabel('NDLS'),
-        to: 'MMCT',
-        toLabel: stationDisplayLabel('MMCT'),
-        date: todayISO(1),
-        class: 'ALL',
-        quota: 'GN',
-        flexible: true,
-      });
+    const quickDemo = () => runTrainSearch({
+      from: 'NDLS', fromLabel: stationDisplayLabel('NDLS'),
+      to: 'MMCT', toLabel: stationDisplayLabel('MMCT'),
+      date: todayISO(1), class: 'ALL', quota: 'GN', flexible: true,
     });
+    document.getElementById('tryDemoBtn').addEventListener('click', quickDemo);
+    document.getElementById('gmSeatBtn')?.addEventListener('click', quickDemo);
 
     document.getElementById('heroPnrBtn').addEventListener('click', () => navigate('pnr-status'));
     document.getElementById('heroChartsBtn').addEventListener('click', () => navigate('charts'));
@@ -670,13 +807,9 @@
       btn.addEventListener('click', () => {
         const [from, to] = btn.dataset.route.split(':');
         runTrainSearch({
-          from,
-          fromLabel: stationDisplayLabel(from),
-          to,
-          toLabel: stationDisplayLabel(to),
-          date: todayISO(1),
-          class: 'ALL',
-          flexible: true,
+          from, fromLabel: stationDisplayLabel(from),
+          to, toLabel: stationDisplayLabel(to),
+          date: todayISO(1), class: 'ALL', flexible: true,
         });
       });
     });
@@ -687,7 +820,11 @@
 
     root.querySelectorAll('[data-service]').forEach((tile) => {
       tile.addEventListener('click', () => {
-        const map = { pnr: 'pnr-status', schedule: 'train-schedule', charts: 'charts', bookings: 'my-bookings', profile: 'profile' };
+        const map = {
+          live: 'live-status', board: 'station-board', pnr: 'pnr-status',
+          schedule: 'train-schedule', charts: 'charts', tools: 'tools',
+          bookings: 'my-bookings', profile: 'profile',
+        };
         navigate(map[tile.dataset.service] || 'train-search');
       });
     });
@@ -1001,6 +1138,32 @@
       btn.addEventListener('click', () => openScheduleModal(btn.dataset.scheduleModal));
     });
 
+    root.querySelectorAll('[data-toggle-extra]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [tn, mode] = btn.dataset.toggleExtra.split(':');
+        state.expandedExtras[tn] = state.expandedExtras[tn] === mode ? null : mode;
+        renderResultsView(root);
+      });
+    });
+
+    root.querySelectorAll('[data-compare-chk]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const tn = chk.dataset.compareChk;
+        if (chk.checked) {
+          if (state.compareList.length >= 3) {
+            chk.checked = false;
+            return toast('You can compare up to 3 trains side-by-side.', 'info');
+          }
+          if (!state.compareList.includes(tn)) state.compareList.push(tn);
+        } else {
+          state.compareList = state.compareList.filter((x) => x !== tn);
+        }
+        renderCompareDock();
+      });
+    });
+
+    renderCompareDock();
+
     root.querySelectorAll('[data-book-now]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const trainNum = btn.dataset.bookNow;
@@ -1018,9 +1181,19 @@
 
   function renderTrainCard(t, data) {
     const selectedCls = state.selectedClassPerTrain[t.number] || t.classes[0]?.classCode;
+    const selectedClsObj = t.classes.find((c) => c.classCode === selectedCls) || t.classes[0];
     const calKey = `${t.number}:${selectedCls}`;
     const calState = state.expandedCalendar[calKey];
     const badgeClass = t.type.toLowerCase().replace(/\s+/g, '');
+    const gr = window.GLOBAL_RAIL;
+    const carbon = gr.calcCarbon(t.distanceKm);
+    const crowd = gr.getCrowding(t.number, selectedClsObj);
+    const split = gr.calcSplitSave(t, selectedClsObj);
+    const onTimePct = Math.round(86 + gr.detHash(`ot:${t.number}`) * 12);
+    const extraMode = state.expandedExtras[t.number];
+    const fromLinks = gr.getStationLinks(t.from.code);
+    const toLinks = gr.getStationLinks(t.to.code);
+    const inCompare = state.compareList.includes(t.number);
 
     return `
       <article class="train-card">
@@ -1039,11 +1212,18 @@
               const sel = on && d === data.dayOfWeek;
               return `<span class="day-dot ${on ? 'on' : ''} ${sel ? 'selected' : ''}">${lbl}</span>`;
             }).join('')}
-            <button type="button" class="btn btn-ghost btn-sm" style="margin-left:8px" data-schedule-modal="${esc(t.number)}">Train Schedule</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-left:8px" data-schedule-modal="${esc(t.number)}">Schedule</button>
           </div>
         </div>
 
         <div class="train-card-body">
+          <div class="train-meta-pills">
+            <span class="meta-pill eco" title="Switzerland SBB style CO2 savings vs flying">🌿 ${carbon.savedVsFlight} kg CO₂ saved (${carbon.pctVsFlight}% less)</span>
+            <span class="meta-pill crowd-${crowd.cls}" title="UK Trainline style crowding estimate">👥 ${esc(crowd.label)} (${crowd.pct}%)</span>
+            <span class="meta-pill" title="DB style historical punctuality">⏱ ${onTimePct}% On-Time</span>
+            ${split ? `<span class="meta-pill split" title="UK Trainline SplitSave estimate">✂ SplitSave: ~${formatINR(split.saving)} via ${esc(split.splitAt)}</span>` : ''}
+          </div>
+
           <div class="train-timing">
             <div class="timing-end">
               <strong>${esc(t.from.departureTime)}</strong>
@@ -1052,7 +1232,7 @@
             <div class="timing-mid">
               <div class="timing-dur">${esc(t.durationText)} hrs</div>
               <div class="timing-line"></div>
-              <div class="timing-dist">${t.distanceKm} km${t.dayDiff > 0 ? ` • +${t.dayDiff} Day` : ' • Same Day'}</div>
+              <div class="timing-dist">${t.distanceKm} km${t.dayDiff > 0 ? ` • +${t.dayDiff} Day` : ' • Same Day'} • Avg ${t.avgSpeedKmph} km/h</div>
             </div>
             <div class="timing-end right">
               <strong>${esc(t.to.arrivalTime)}</strong>
@@ -1077,6 +1257,36 @@
             `).join('')}
           </div>
 
+          <div class="flex gap-8 wrap mt-8">
+            <button type="button" class="btn btn-ghost btn-sm" data-toggle-extra="${esc(t.number)}:coach">
+              🚆 ${extraMode === 'coach' ? 'Hide' : 'Coach Position'} <span class="badge-global de">DB</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" data-toggle-extra="${esc(t.number)}:mm">
+              🚇 ${extraMode === 'mm' ? 'Hide' : 'Last-Mile Transfers'} <span class="badge-global ch">SBB</span>
+            </button>
+            <label class="check-item" style="margin-left:auto;">
+              <input type="checkbox" data-compare-chk="${esc(t.number)}" ${inCompare ? 'checked' : ''} /> Compare
+            </label>
+          </div>
+
+          ${extraMode === 'coach' ? gr.renderCoachCompositionHTML(t, esc) : ''}
+          ${extraMode === 'mm' ? `
+            <div class="multimodal-grid">
+              <div class="mm-box">
+                <h4>Origin: ${esc(t.from.name)} (${esc(t.from.code)})</h4>
+                <div class="mm-row">🚇 <span>${esc(fromLinks.metro)}</span></div>
+                <div class="mm-row">🚕 <span>${esc(fromLinks.cab)}</span></div>
+                <div class="mm-row">🚌 <span>${esc(fromLinks.bus)}</span></div>
+              </div>
+              <div class="mm-box">
+                <h4>Destination: ${esc(t.to.name)} (${esc(t.to.code)})</h4>
+                <div class="mm-row">🚇 <span>${esc(toLinks.metro)}</span></div>
+                <div class="mm-row">🚕 <span>${esc(toLinks.cab)}</span></div>
+                <div class="mm-row">🚌 <span>${esc(toLinks.bus)}</span></div>
+              </div>
+            </div>
+          ` : ''}
+
           ${calState ? `
             <div class="avail-calendar">
               ${calState.loading ? '<div class="muted">Loading 6-day availability calendar…</div>' : `
@@ -1092,13 +1302,13 @@
                 </div>
               `}
             </div>
-          ` : '<div class="muted mt-8" style="font-size:.75rem;">Click any class card above to view the 6-day live availability calendar.</div>'}
+          ` : '<div class="muted mt-8" style="font-size:.75rem;">Click any class card above for 6-day live availability calendar.</div>'}
         </div>
 
         <div class="train-card-footer">
           <div class="muted">
             Selected: <strong>${esc(selectedCls)}</strong> • Date: <strong>${esc(fmtShortDate(calState?.selectedDate || data.query.date))}</strong> •
-            ${t.cateringIncluded ? 'Catering included in fare' : 'Optional pantry purchase'}
+            ${t.cateringIncluded ? 'Catering included in fare' : 'Optional e-Catering menu'}
           </div>
           <button type="button" class="btn btn-primary" data-book-now="${esc(t.number)}">
             Book Now (${esc(selectedCls)})
@@ -1106,6 +1316,51 @@
         </div>
       </article>
     `;
+  }
+
+  function renderCompareDock() {
+    document.getElementById('compareDock')?.remove();
+    if (state.view !== 'results' || !state.compareList.length) return;
+    const dock = document.createElement('div');
+    dock.id = 'compareDock';
+    dock.className = 'compare-dock';
+    const trains = (state.results?.trains || []).filter((t) => state.compareList.includes(t.number));
+    dock.innerHTML = `
+      <span style="font-weight:800;font-size:.82rem;">Compare (${trains.length}/3):</span>
+      ${trains.map((t) => `<span class="compare-chip">${esc(t.number)} ${esc(t.name.slice(0, 14))} <button type="button" data-rm-cmp="${esc(t.number)}">×</button></span>`).join('')}
+      <button type="button" class="btn btn-primary btn-sm" id="openCompareModalBtn">Compare Side-by-Side</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="clearCompareBtn" style="color:#fff;border-color:rgba(255,255,255,.3)">Clear</button>
+    `;
+    document.body.appendChild(dock);
+    dock.querySelectorAll('[data-rm-cmp]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.compareList = state.compareList.filter((x) => x !== b.dataset.rmCmp);
+        renderView();
+      });
+    });
+    document.getElementById('clearCompareBtn').addEventListener('click', () => {
+      state.compareList = [];
+      renderView();
+    });
+    document.getElementById('openCompareModalBtn').addEventListener('click', () => {
+      const gr = window.GLOBAL_RAIL;
+      const html = `
+        <table class="data-table">
+          <thead><tr><th>Feature</th>${trains.map((t) => `<th>${esc(t.number)}<br/><span class="muted">${esc(t.name)}</span></th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><td><strong>Type</strong></td>${trains.map((t) => `<td>${esc(t.type)}</td>`).join('')}</tr>
+            <tr><td><strong>Departure → Arrival</strong></td>${trains.map((t) => `<td>${esc(t.from.departureTime)} → ${esc(t.to.arrivalTime)}</td>`).join('')}</tr>
+            <tr><td><strong>Duration</strong></td>${trains.map((t) => `<td><strong>${esc(t.durationText)} hrs</strong></td>`).join('')}</tr>
+            <tr><td><strong>Avg Speed</strong></td>${trains.map((t) => `<td>${t.avgSpeedKmph} km/h</td>`).join('')}</tr>
+            <tr><td><strong>Lowest Fare</strong></td>${trains.map((t) => `<td><strong>${formatINR(Math.min(...t.classes.map((c) => c.fare)))}</strong></td>`).join('')}</tr>
+            <tr><td><strong>CO₂ Saved vs Flight</strong></td>${trains.map((t) => `<td style="color:var(--green)">${gr.calcCarbon(t.distanceKm).savedVsFlight} kg</td>`).join('')}</tr>
+            <tr><td><strong>Pantry / Catering</strong></td>${trains.map((t) => `<td>${t.cateringIncluded ? 'Included' : (t.pantry ? 'Pantry Car' : 'No')}</td>`).join('')}</tr>
+            <tr><td><strong>On-Time Index</strong></td>${trains.map((t) => `<td>${Math.round(86 + gr.detHash(`ot:${t.number}`) * 12)}%</td>`).join('')}</tr>
+          </tbody>
+        </table>
+      `;
+      openModal('Side-by-Side Train Comparison', html);
+    });
   }
 
   // ===================================================================
@@ -1138,6 +1393,10 @@
       travelInsurance: true,
       autoUpgrade: true,
       confirmOnly: false,
+      autoWaitlistQueue: true,
+      seatLetterPref: 'A/F',
+      pickedSeats: [],
+      selectedMealId: null,
       paymentMethod: 'Demo UPI',
       securityCode: generateSecurityCode(),
       securityInput: '',
@@ -1328,6 +1587,69 @@
             <label class="check-item"><input type="checkbox" id="bkUpgrade" ${b.autoUpgrade ? 'checked' : ''} /> Consider for Auto Upgradation</label>
             <label class="check-item"><input type="checkbox" id="bkConfirmOnly" ${b.confirmOnly ? 'checked' : ''} /> Book only if confirm berths allotted</label>
             <label class="check-item"><input type="checkbox" id="bkInsurance" ${b.travelInsurance ? 'checked' : ''} /> Travel Insurance (₹0.45 / person)</label>
+            <label class="check-item"><input type="checkbox" id="bkHoubu" ${b.autoWaitlistQueue ? 'checked' : ''} /> Auto-Waitlist Backup Queue <span class="badge-global cn">12306</span></label>
+          </div>
+
+          <div class="seat-map-wrap">
+            <div class="flex justify-between items-center wrap gap-8 mb-8">
+              <div>
+                <strong>Interactive Coach Seat Map</strong>
+                <span class="badge-global jp">SmartEX</span>
+                <span class="badge-global uk">LNER</span>
+              </div>
+              <select id="seatCoachSelect" class="select" style="width:auto;padding:4px 8px;font-size:.8rem;">
+                ${Array.from({ length: Math.min(b.classObj.coaches || 4, 6) }, (_, i) => `
+                  <option value="${i + 1}" ${state.seatPickerCoach === i + 1 ? 'selected' : ''}>Coach ${esc(b.classObj.coachPrefix || 'B')}${i + 1}${i === 0 ? ' (Quiet Zone)' : ''}</option>
+                `).join('')}
+              </select>
+            </div>
+            <div class="pref-letter-row mb-8">
+              <span class="muted" style="align-self:center;font-size:.74rem;font-weight:700;">12306 Seat Pref:</span>
+              ${[['A/F', 'Window (A/F)'], ['C/D', 'Aisle (C/D)'], ['B', 'Middle (B)'], ['ANY', 'Any']].map(([k, lbl]) => `
+                <button type="button" class="letter-btn ${b.seatLetterPref === k ? 'active' : ''}" data-letter-pref="${k}">${lbl}</button>
+              `).join('')}
+            </div>
+            ${(() => {
+              const map = window.GLOBAL_RAIL.generateCoachSeatMap(b.classObj.coachPrefix || 'B', state.seatPickerCoach, b.classObj.classCode, `${b.train.number}:${b.date}`);
+              return `
+                <div class="seat-legend">
+                  <span><i class="legend-dot" style="background:#fff;border:1.5px solid #94a3b8"></i>Available</span>
+                  <span><i class="legend-dot" style="background:#fb792b"></i>Selected (${b.pickedSeats.length}/${b.passengers.length})</span>
+                  <span><i class="legend-dot" style="background:#e2e8f0"></i>Booked</span>
+                  <span><i class="legend-dot" style="background:#fff;box-shadow:inset 0 -3px 0 #0ea5e9;border:1px solid #94a3b8"></i>Quiet Zone</span>
+                </div>
+                <div class="seat-grid" style="grid-template-columns:repeat(${map.cols}, minmax(58px, 1fr))">
+                  ${map.seats.map((s) => {
+                    const id = `${map.coach}-${s.no}`;
+                    const sel = b.pickedSeats.includes(id);
+                    return `
+                      <button type="button" class="seat-btn ${s.occupied ? 'occupied' : ''} ${sel ? 'selected' : ''} ${s.attrs.includes('Quiet') ? 'quiet' : ''}"
+                              data-seat-id="${esc(id)}" ${s.occupied ? 'disabled' : ''}
+                              title="${esc(id)} (${s.label}, ${s.facing}${s.attrs.length ? ' • ' + s.attrs.join(', ') : ''})">
+                        <div>${s.no} <span style="opacity:.75">${s.label}</span></div>
+                        <div style="font-size:.6rem;font-weight:600;opacity:.8">${s.attrs.includes('Power') ? '⚡' : ''}${s.attrs.includes('Table') ? '🍽' : ''}${s.facing === 'FWD' ? '↑' : '↓'}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${b.pickedSeats.length ? `<div class="muted mt-8" style="font-size:.76rem;">Preferred Seats Requested: <strong>${esc(b.pickedSeats.join(', '))}</strong> (simulated preference).</div>` : ''}
+              `;
+            })()}
+          </div>
+
+          <div class="mt-12">
+            <strong style="color:var(--navy);font-size:.88rem;">Optional e-Catering Pre-Order <span class="badge-global in">IRCTC</span> <span class="badge-global jp">Ekiben</span></strong>
+            <div class="catering-grid">
+              ${window.GLOBAL_RAIL.CATERING_MENU.map((m) => `
+                <div class="meal-card ${b.selectedMealId === m.id ? 'selected' : ''}" data-meal-pick="${esc(m.id)}">
+                  <div class="flex justify-between">
+                    <strong style="font-size:.82rem;">${esc(m.name)}</strong>
+                    <span style="color:var(--saffron-dark);font-weight:800;font-size:.8rem;">${formatINR(m.price)}</span>
+                  </div>
+                  <div class="muted" style="font-size:.72rem;margin-top:3px;">${esc(m.desc)}</div>
+                </div>
+              `).join('')}
+            </div>
           </div>
 
           <div class="flex justify-between mt-16">
@@ -1478,6 +1800,37 @@
         await refreshBookingFareQuote();
         renderBookingView(root);
       });
+      document.getElementById('bkHoubu')?.addEventListener('change', (e) => { b.autoWaitlistQueue = e.target.checked; });
+      document.getElementById('seatCoachSelect')?.addEventListener('change', (e) => {
+        state.seatPickerCoach = Number(e.target.value);
+        renderBookingView(root);
+      });
+      root.querySelectorAll('[data-letter-pref]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          b.seatLetterPref = btn.dataset.letterPref;
+          renderBookingView(root);
+        });
+      });
+      root.querySelectorAll('[data-seat-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.seatId;
+          if (b.pickedSeats.includes(id)) {
+            b.pickedSeats = b.pickedSeats.filter((x) => x !== id);
+          } else {
+            if (b.pickedSeats.length >= b.passengers.length) b.pickedSeats.shift();
+            b.pickedSeats.push(id);
+          }
+          renderBookingView(root);
+        });
+      });
+      root.querySelectorAll('[data-meal-pick]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const id = card.dataset.mealPick;
+          b.selectedMealId = b.selectedMealId === id ? null : id;
+          toast(b.selectedMealId ? 'Meal added as onboard e-Catering preference (demo).' : 'Meal preference removed.', 'info');
+          renderBookingView(root);
+        });
+      });
 
       document.getElementById('bkBackResults')?.addEventListener('click', () => navigate('results'));
       document.getElementById('bkToStep2')?.addEventListener('click', async () => {
@@ -1563,7 +1916,12 @@
       <div class="page-container">
         <div class="flex justify-between items-center mb-12 no-print wrap gap-8">
           <h2 style="margin:0;color:var(--navy)">Electronic Reservation Slip (ERS) — Demo</h2>
-          <div class="flex gap-8">
+          <div class="flex gap-8 wrap">
+            ${t.status === 'CNF' ? `
+              <button type="button" class="btn ${state.checkedInPnrs.has(t.pnr) ? 'btn-navy' : 'btn-outline'}" id="komfortCheckInBtn">
+                ${state.checkedInPnrs.has(t.pnr) ? '✓ Komfort Checked-In' : 'Komfort Check-In'} <span class="badge-global de">DB</span>
+              </button>
+            ` : ''}
             <button type="button" class="btn btn-outline" id="printTicketBtn">${window.RC_ICONS.print} Print Ticket</button>
             <button type="button" class="btn btn-navy" data-nav="my-bookings">My Bookings</button>
             <button type="button" class="btn btn-primary" data-nav="train-search">Book Another</button>
@@ -1657,6 +2015,297 @@
     `;
 
     document.getElementById('printTicketBtn')?.addEventListener('click', () => window.print());
+    document.getElementById('komfortCheckInBtn')?.addEventListener('click', () => {
+      if (state.checkedInPnrs.has(t.pnr)) {
+        state.checkedInPnrs.delete(t.pnr);
+        toast('Komfort Check-In cleared.', 'info');
+      } else {
+        state.checkedInPnrs.add(t.pnr);
+        toast('DB-style Komfort Check-In active! Conductor sees you seated (simulated).', 'success');
+      }
+      renderTicketView(root);
+    });
+  }
+
+  // ===================================================================
+  // 10. LIVE TRAIN RUNNING STATUS (DB Navigator Style)
+  // ===================================================================
+  async function loadLiveStatus(trainNumber) {
+    try {
+      const sched = await api(`/api/trains/${trainNumber}/schedule`);
+      state.liveStatusResult = window.GLOBAL_RAIL.buildLiveStatus(sched.train, sched.stops);
+      renderLiveStatusView(document.getElementById('appRoot'));
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  }
+
+  function renderLiveStatusView(root) {
+    const ls = state.liveStatusResult;
+    root.innerHTML = `
+      <div class="page-container">
+        <div class="card">
+          <div class="card-header">
+            <h2>Live Train Running Status <span class="badge-global de">DB Navigator Style</span></h2>
+            <span class="muted">Simulated GPS telemetry &amp; delay estimator</span>
+          </div>
+          <div class="card-body">
+            <form id="liveForm" class="flex gap-8 wrap items-center">
+              <select id="liveSelect" class="select" style="max-width:440px">
+                ${state.trainsCatalog.map((t) => `<option value="${esc(t.number)}" ${ls?.train?.number === t.number ? 'selected' : ''}>${esc(t.number)} — ${esc(t.name)} (${esc(t.origin)} → ${esc(t.destination)})</option>`).join('')}
+              </select>
+              <button type="submit" class="btn btn-primary">Track Train Live</button>
+            </form>
+          </div>
+        </div>
+
+        ${ls ? `
+          <div class="card">
+            <div class="card-header">
+              <h3>${esc(ls.train.number)} — ${esc(ls.train.name)} (${esc(ls.train.type)})</h3>
+              <span class="avail-badge ${ls.delayMin <= 10 ? 'available' : 'rac'}">${esc(ls.statusText)}</span>
+            </div>
+            <div class="card-body">
+              <div class="kpi-strip" style="margin-top:0">
+                <div class="kpi-card"><div class="kpi-val">${ls.speedKmph} <span style="font-size:.9rem">km/h</span></div><div class="kpi-lbl">Simulated Speed</div></div>
+                <div class="kpi-card accent"><div class="kpi-val">+${ls.delayMin}m</div><div class="kpi-lbl">Current Delay</div></div>
+                <div class="kpi-card green"><div class="kpi-val">${esc(ls.nextStation?.station_code || '—')}</div><div class="kpi-lbl">Next Halt (PF ${esc(ls.nextStation?.platform || '1')})</div></div>
+                <div class="kpi-card"><div class="kpi-val">${esc(ls.updatedAt)}</div><div class="kpi-lbl">Last Telemetry Ping</div></div>
+              </div>
+
+              <div class="live-track-bar" style="margin-top:28px">
+                <div class="live-track-fill" style="width:${ls.progressPct}%"></div>
+                <span class="live-train-pin" style="left:${ls.progressPct}%">🚆 ${esc(ls.train.number)} • ${ls.progressPct}%</span>
+              </div>
+              <div class="flex justify-between muted">
+                <span><strong>${esc(ls.stops[0]?.station_code)}</strong> (${esc(ls.stops[0]?.departure_time)})</span>
+                <span>Last passed: <strong>${esc(ls.lastStation?.station_name)}</strong> → Approaching <strong>${esc(ls.nextStation?.station_name)}</strong></span>
+                <span><strong>${esc(ls.stops[ls.stops.length - 1]?.station_code)}</strong> (${esc(ls.stops[ls.stops.length - 1]?.arrival_time)})</span>
+              </div>
+
+              <table class="data-table mt-16">
+                <thead><tr><th>Station</th><th>Sch. Arr</th><th>Sch. Dep</th><th>PF</th><th>Dist</th><th>Live Status</th></tr></thead>
+                <tbody>
+                  ${ls.stops.map((st, idx) => `
+                    <tr style="${idx === ls.currentIdx ? 'background:var(--navy-soft)' : ''}">
+                      <td><strong>${esc(st.station_code)}</strong> — ${esc(st.station_name)}</td>
+                      <td>${esc(st.arrival_time)}</td>
+                      <td>${esc(st.departure_time)}</td>
+                      <td>PF ${esc(st.platform)}</td>
+                      <td>${st.distance_km} km</td>
+                      <td>${idx < ls.currentIdx ? '<span class="avail-badge available">DEPARTED</span>' : (idx === ls.currentIdx ? '<span class="avail-badge rac">CURRENT</span>' : `<span class="muted">ETA +${ls.delayMin}m</span>`)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : '<div class="card"><div class="card-body empty-state">Pick a train above and click <strong>Track Train Live</strong> to view simulated telemetry.</div></div>'}
+      </div>
+    `;
+
+    document.getElementById('liveForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadLiveStatus(document.getElementById('liveSelect').value);
+    });
+  }
+
+  // ===================================================================
+  // 11. ELECTRONIC STATION DEPARTURE BOARD (LED Split-Flap Style)
+  // ===================================================================
+  function renderStationBoardView(root) {
+    const code = state.boardStation || 'NDLS';
+    const gr = window.GLOBAL_RAIL;
+    const rows = state.trainsCatalog
+      .filter((t) => t.origin === code || t.destination === code || gr.detHash(`sb:${code}:${t.number}`) > 0.72)
+      .slice(0, 12)
+      .map((t) => {
+        const h = gr.detHash(`row:${code}:${t.number}`);
+        const delay = Math.round(h * 18);
+        const hr = String(Math.floor(h * 24)).padStart(2, '0');
+        const mn = String(Math.floor((h * 60) % 60)).padStart(2, '0');
+        const pf = 1 + Math.floor(h * 12);
+        return {
+          number: t.number,
+          name: t.name,
+          dir: t.origin === code ? `TO ${t.destination}` : (t.destination === code ? `FROM ${t.origin}` : `${t.origin} → ${t.destination}`),
+          time: `${hr}:${mn}`,
+          pf,
+          delay,
+          status: delay <= 3 ? 'ON TIME' : `DELAY +${delay}M`,
+        };
+      })
+      .sort((a, b) => a.time.localeCompare(b.time));
+
+    const links = gr.getStationLinks(code);
+    root.innerHTML = `
+      <div class="page-container">
+        <div class="card mb-12">
+          <div class="card-body flex justify-between items-center wrap gap-8">
+            <div>
+              <h2 style="margin:0;color:var(--navy)">Electronic Station Departure Board <span class="badge-global cn">LED Display</span></h2>
+              <div class="muted">Simulated live station departures, platforms &amp; SBB-style station transfer guide.</div>
+            </div>
+            <select id="boardStnSelect" class="select" style="width:auto;min-width:240px;">
+              ${state.stations.map((s) => `<option value="${esc(s.code)}" ${s.code === code ? 'selected' : ''}>${esc(s.name)} (${esc(s.code)})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="led-board">
+          <div class="led-head">
+            <h3>${esc(stationDisplayLabel(code).toUpperCase())} — LIVE BOARD</h3>
+            <span style="color:#93c5fd;font-family:monospace;font-size:.82rem;">UPDATED ${new Date().toLocaleTimeString('en-IN', { hour12: false })} IST</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="led-table">
+              <thead><tr><th>TRAIN NO</th><th>TRAIN NAME</th><th>ROUTE</th><th>SCH TIME</th><th>PF</th><th>STATUS</th></tr></thead>
+              <tbody>
+                ${rows.map((r) => `
+                  <tr>
+                    <td><strong>${esc(r.number)}</strong></td>
+                    <td>${esc(r.name)}</td>
+                    <td>${esc(r.dir)}</td>
+                    <td>${esc(r.time)}</td>
+                    <td>${r.pf}</td>
+                    <td class="${r.delay <= 3 ? 'led-status-on' : 'led-status-del'}">${esc(r.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="multimodal-grid mt-12">
+          <div class="mm-box">
+            <h4>Station Connectivity <span class="badge-global ch">SBB Style</span></h4>
+            <div class="mm-row">🚇 <span>${esc(links.metro)}</span></div>
+            <div class="mm-row">🚕 <span>${esc(links.cab)}</span></div>
+            <div class="mm-row">🚌 <span>${esc(links.bus)}</span></div>
+          </div>
+          <div class="mm-box">
+            <h4>Station Facilities</h4>
+            <div class="mm-row">📶 <span>Free High-Speed RailWiFi: ${links.wifi ? 'Available' : 'Limited'}</span></div>
+            <div class="mm-row">♿ <span>Wheelchair ramps, lifts &amp; battery buggies on major platforms</span></div>
+            <div class="mm-row">🍽 <span>Executive Lounge, Food Court &amp; Water Vending Machines</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('boardStnSelect').addEventListener('change', (e) => {
+      state.boardStation = e.target.value;
+      renderStationBoardView(root);
+    });
+  }
+
+  // ===================================================================
+  // 12. FARE CALCULATOR, DELAY REPAY (LNER) & CO2 COMPARE (SBB)
+  // ===================================================================
+  function renderToolsView(root) {
+    const gr = window.GLOBAL_RAIL;
+    const t = state.tools;
+    const rates = { '1A': 3.55, EC: 3.15, '2A': 2.15, '3A': 1.52, '3E': 1.18, CC: 1.68, SL: 0.62, '2S': 0.34 };
+    const isAC = ['1A', 'EC', '2A', '3A', '3E', 'CC'].includes(t.calcClass);
+    const estBase = Math.max(120, Math.round((t.calcDist * (rates[t.calcClass] || 1.5)) / 5) * 5);
+    const estRes = t.calcClass === '1A' || t.calcClass === 'EC' ? 60 : (isAC ? 40 : 20);
+    const estTq = t.calcQuota === 'TQ' ? Math.min(isAC ? 500 : 200, Math.round(estBase * 0.3)) : (t.calcQuota === 'PT' ? Math.min(isAC ? 500 : 200, Math.round(estBase * 0.55)) : 0);
+    const estGst = isAC ? Math.round((estBase + estRes + estTq) * 0.05) : 0;
+    const estTotal = estBase + estRes + estTq + estGst + 45;
+
+    const repay = gr.calcDelayRepay(t.delayFare, t.delayMin);
+    const co2 = gr.calcCarbon(t.co2Dist);
+
+    root.innerHTML = `
+      <div class="page-container">
+        <h2 style="margin:0 0 14px;color:var(--navy)">Fare, Delay Repay &amp; Sustainability Tools</h2>
+        <div class="tools-grid">
+          <div class="card">
+            <div class="card-header"><h3>Fare &amp; GST Estimator <span class="badge-global in">IRCTC</span></h3></div>
+            <div class="card-body">
+              <div class="search-form-grid">
+                <div class="field full"><label>Distance (km)</label><input id="tlDist" type="number" class="input" min="50" max="4000" value="${t.calcDist}" /></div>
+                <div class="field"><label>Class</label>
+                  <select id="tlClass" class="select">${Object.keys(rates).map((c) => `<option value="${c}" ${t.calcClass === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>Quota</label>
+                  <select id="tlQuota" class="select">
+                    <option value="GN" ${t.calcQuota === 'GN' ? 'selected' : ''}>General (GN)</option>
+                    <option value="TQ" ${t.calcQuota === 'TQ' ? 'selected' : ''}>Tatkal (TQ)</option>
+                    <option value="PT" ${t.calcQuota === 'PT' ? 'selected' : ''}>Premium Tatkal (PT)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-12">
+                <div class="fare-row"><span>Base Fare</span><span>${formatINR(estBase)}</span></div>
+                <div class="fare-row"><span>Reservation + Superfast</span><span>${formatINR(estRes + 45)}</span></div>
+                ${estTq ? `<div class="fare-row"><span>Tatkal Surge</span><span>${formatINR(estTq)}</span></div>` : ''}
+                <div class="fare-row"><span>GST (5% AC)</span><span>${formatINR(estGst)}</span></div>
+                <div class="fare-row total"><span>Estimated Adult Fare</span><span>${formatINR(estTotal)}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Delay Repay Calculator <span class="badge-global uk">UK LNER</span></h3></div>
+            <div class="card-body">
+              <div class="search-form-grid">
+                <div class="field"><label>Ticket Fare (₹)</label><input id="drFare" type="number" class="input" min="50" value="${t.delayFare}" /></div>
+                <div class="field"><label>Delay (Minutes)</label><input id="drMin" type="number" class="input" min="0" max="600" value="${t.delayMin}" /></div>
+              </div>
+              <div class="kpi-card green mt-12">
+                <div class="kpi-val">${formatINR(repay.refund)} <span style="font-size:.9rem">(${repay.pct}%)</span></div>
+                <div class="kpi-lbl">Simulated Refund Credit</div>
+              </div>
+              <p class="muted mt-8">${esc(repay.note)}</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>CO₂ Impact Comparison <span class="badge-global ch">Switzerland SBB</span></h3></div>
+            <div class="card-body">
+              <div class="field mb-12"><label>Trip Distance (km)</label><input id="co2Dist" type="number" class="input" min="50" max="4000" value="${t.co2Dist}" /></div>
+              <div class="fare-row"><span>🚆 Train (Electric Rail)</span><strong style="color:var(--green)">${co2.railKg} kg CO₂</strong></div>
+              <div class="fare-row"><span>🚗 Petrol Car</span><span>${co2.carKg} kg CO₂</span></div>
+              <div class="fare-row"><span>✈ Commercial Flight</span><span style="color:var(--red)">${co2.flightKg} kg CO₂</span></div>
+              <div class="kpi-card green mt-12">
+                <div class="kpi-val">${co2.savedVsFlight} kg saved</div>
+                <div class="kpi-lbl">${co2.pctVsFlight}% Lower Emissions Than Flying</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Tatkal &amp; Cancellation Rules Reference</h3></div>
+            <div class="card-body">
+              <table class="data-table">
+                <thead><tr><th>Class</th><th>Flat Cancel Fee (&gt;48h)</th><th>Tatkal Window</th></tr></thead>
+                <tbody>
+                  <tr><td>1A / EC</td><td>${formatINR(240)}</td><td>10:00 AM IST</td></tr>
+                  <tr><td>2A</td><td>${formatINR(200)}</td><td>10:00 AM IST</td></tr>
+                  <tr><td>3A / 3E / CC</td><td>${formatINR(180)}</td><td>10:00 AM IST</td></tr>
+                  <tr><td>SL</td><td>${formatINR(120)}</td><td>11:00 AM IST</td></tr>
+                  <tr><td>2S</td><td>${formatINR(60)}</td><td>11:00 AM IST</td></tr>
+                </tbody>
+              </table>
+              <p class="muted mt-8" style="font-size:.75rem;">Reference slabs simulated inside Tarianis Irctc cancellation engine.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    ['tlDist', 'tlClass', 'tlQuota', 'drFare', 'drMin', 'co2Dist'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => {
+        state.tools.calcDist = Number(document.getElementById('tlDist').value) || 500;
+        state.tools.calcClass = document.getElementById('tlClass').value;
+        state.tools.calcQuota = document.getElementById('tlQuota').value;
+        state.tools.delayFare = Number(document.getElementById('drFare').value) || 0;
+        state.tools.delayMin = Number(document.getElementById('drMin').value) || 0;
+        state.tools.co2Dist = Number(document.getElementById('co2Dist').value) || 500;
+        renderToolsView(root);
+      });
+    });
   }
 
   // ===================================================================
@@ -2260,11 +2909,23 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // Accessibility buttons
+    // Accessibility, Currency & Theme buttons
     document.getElementById('fontDec').addEventListener('click', () => applyFontScale(state.fontScale - 0.08));
     document.getElementById('fontReset').addEventListener('click', () => applyFontScale(1));
     document.getElementById('fontInc').addEventListener('click', () => applyFontScale(state.fontScale + 0.08));
     document.getElementById('contrastToggle').addEventListener('click', () => document.body.classList.toggle('high-contrast'));
+    document.getElementById('darkModeToggle')?.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      try { localStorage.setItem('ti_dark', document.body.classList.contains('dark-mode') ? '1' : '0'); } catch { /* ignore */ }
+    });
+    try {
+      if (localStorage.getItem('ti_dark') === '1') document.body.classList.add('dark-mode');
+    } catch { /* ignore */ }
+    document.getElementById('currencySelect')?.addEventListener('change', (e) => {
+      window.GLOBAL_RAIL.setCurrency(e.target.value);
+      toast(`Currency switched to ${e.target.value}`, 'info');
+      renderView();
+    });
     document.getElementById('alertsBtn').addEventListener('click', openAlertsModal);
 
     // Global delegated nav & footer quick route links

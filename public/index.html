@@ -29,20 +29,31 @@
       <div class="header-right">
         <div class="header-utility">
           <span class="live-clock" id="liveClock">-- --- ---- [--:--:--]</span>
+          <select id="currencySelect" class="currency-select" aria-label="Display currency" title="Multi-currency converter (Trainline style)">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+          </select>
           <div class="a11y-controls" aria-label="Accessibility controls">
             <button type="button" class="a11y-btn" id="fontDec" title="Decrease font size">A<sup>-</sup></button>
             <button type="button" class="a11y-btn active" id="fontReset" title="Default font size">A</button>
             <button type="button" class="a11y-btn" id="fontInc" title="Increase font size">A<sup>+</sup></button>
             <button type="button" class="a11y-btn" id="contrastToggle" title="Toggle high contrast">◐</button>
+            <button type="button" class="a11y-btn" id="darkModeToggle" title="Toggle dark mode">🌙</button>
           </div>
-          <span class="lang-chip">EN</span>
+          <span class="lang-chip">GLOBAL</span>
         </div>
 
         <nav class="main-nav" aria-label="Primary navigation">
           <button type="button" class="nav-link active" data-nav="train-search">TRAINS</button>
+          <button type="button" class="nav-link" data-nav="live-status">LIVE STATUS</button>
+          <button type="button" class="nav-link" data-nav="station-board">DEPARTURE BOARD</button>
           <button type="button" class="nav-link" data-nav="pnr-status">PNR STATUS</button>
           <button type="button" class="nav-link" data-nav="train-schedule">SCHEDULE</button>
-          <button type="button" class="nav-link" data-nav="charts">CHARTS / VACANCY</button>
+          <button type="button" class="nav-link" data-nav="charts">CHARTS</button>
+          <button type="button" class="nav-link" data-nav="tools">FARE / TOOLS</button>
           <button type="button" class="nav-link" data-nav="my-bookings">MY BOOKINGS</button>
           <button type="button" class="nav-link" id="alertsBtn">ALERTS</button>
           <span id="authSlot"></span>
@@ -114,6 +125,7 @@
   <script src="/icons.js"></script>
   <script src="/seed-data.js"></script>
   <script src="/static-api.js"></script>
+  <script src="/global-features.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
