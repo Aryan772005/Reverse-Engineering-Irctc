@@ -1,0 +1,13 @@
+# Dependencies & local runtime data
+node_modules/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log

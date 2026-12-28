@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarianis Irctc — Next Generation eTicketing System (Demo Simulator)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='%23213d77' stroke='%23fb792b' stroke-width='3'/%3E%3Cpath d='M12 26L16 14h12l4 12z' fill='%23fff'/%3E%3Crect x='16.5' y='16.5' width='11' height='5.5' rx='1.5' fill='%23213d77'/%3E%3Ccircle cx='17' cy='24' r='1.4' fill='%23fb792b'/%3E%3Ccircle cx='27' cy='24' r='1.4' fill='%23fb792b'/%3E%3Cpath d='M14 29l-3 4m19-4l3 4M14 31h16' stroke='%23fb792b' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Demo Simulator Disclaimer Ribbon -->
+  <div class="demo-ribbon" role="status">
+    <span>
+      <strong>DEMO SIMULATOR:</strong> Local IRCTC-inspired educational app using simulated train schedules, seat inventory, PNR status &amp; payments. <em>Not affiliated with official IRCTC or Indian Railways.</em>
+    </span>
+  </div>
+
+  <!-- Top Utility & Accessibility Header -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#train-search" class="brand" data-nav="train-search" aria-label="Tarianis Irctc Home">
+        <span class="brand-emblem" id="brandEmblem"></span>
+        <span class="brand-text">
+          <span class="brand-title">Tarianis Irctc</span>
+          <span class="brand-sub">Next-Gen eTicketing Demo</span>
+        </span>
+      </a>
+
+      <div class="header-right">
+        <div class="header-utility">
+          <span class="live-clock" id="liveClock">-- --- ---- [--:--:--]</span>
+          <div class="a11y-controls" aria-label="Accessibility controls">
+            <button type="button" class="a11y-btn" id="fontDec" title="Decrease font size">A<sup>-</sup></button>
+            <button type="button" class="a11y-btn active" id="fontReset" title="Default font size">A</button>
+            <button type="button" class="a11y-btn" id="fontInc" title="Increase font size">A<sup>+</sup></button>
+            <button type="button" class="a11y-btn" id="contrastToggle" title="Toggle high contrast">◐</button>
+          </div>
+          <span class="lang-chip">EN</span>
+        </div>
+
+        <nav class="main-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-link active" data-nav="train-search">TRAINS</button>
+          <button type="button" class="nav-link" data-nav="pnr-status">PNR STATUS</button>
+          <button type="button" class="nav-link" data-nav="train-schedule">SCHEDULE</button>
+          <button type="button" class="nav-link" data-nav="charts">CHARTS / VACANCY</button>
+          <button type="button" class="nav-link" data-nav="my-bookings">MY BOOKINGS</button>
+          <button type="button" class="nav-link" id="alertsBtn">ALERTS</button>
+          <span id="authSlot"></span>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dynamic View Container -->
+  <main id="appRoot" class="app-root" tabindex="-1"></main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-strip">
+      <div class="footer-inner footer-badges">
+        <span><strong class="f-num">38</strong> Major Stations</span>
+        <span><strong class="f-num">29</strong> Express / Rajdhani / Vande Bharat Trains</span>
+        <span><strong class="f-num">8</strong> Travel Classes (1A–2S)</span>
+        <span><strong class="f-num">6</strong> Quotas (GN, TQ, PT, LD, SS, HP)</span>
+      </div>
+    </div>
+    <div class="footer-inner footer-cols">
+      <div>
+        <h4>Train Services</h4>
+        <ul>
+          <li><a href="#train-search" data-nav="train-search">Book Ticket</a></li>
+          <li><a href="#pnr-status" data-nav="pnr-status">PNR Status Enquiry</a></li>
+          <li><a href="#train-schedule" data-nav="train-schedule">Train Schedule / Route</a></li>
+          <li><a href="#charts" data-nav="charts">Reservation Charts &amp; Vacancy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>My Account</h4>
+        <ul>
+          <li><a href="#my-bookings" data-nav="my-bookings">My Bookings &amp; Refunds</a></li>
+          <li><a href="#profile" data-nav="profile">Master List Passengers</a></li>
+          <li><a href="#profile" data-nav="profile">Demo RailWallet</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Popular Demo Routes</h4>
+        <ul>
+          <li><a href="#results" data-quick-route="NDLS:MMCT">New Delhi → Mumbai Central</a></li>
+          <li><a href="#results" data-quick-route="NDLS:HWH">New Delhi → Howrah Jn</a></li>
+          <li><a href="#results" data-quick-route="NDLS:BSB">New Delhi → Varanasi Jn</a></li>
+          <li><a href="#results" data-quick-route="NDLS:MAS">New Delhi → Chennai Central</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>About This Build</h4>
+        <p class="footer-note">
+          Built for local Node.js (<code>node:sqlite</code>) and auto-deployed Cloudflare Pages (browser demo storage mode). <span id="runtimeModeLabel">Detecting runtime…</span>
+        </p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-inner">
+        Tarianis Irctc Demo Simulator • Zero Real Payments • Not affiliated with IRCTC / Indian Railways
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Container -->
+  <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toastRoot" class="toast-container" aria-live="polite"></div>
+
+  <script src="/icons.js"></script>
+  <script src="/seed-data.js"></script>
+  <script src="/static-api.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

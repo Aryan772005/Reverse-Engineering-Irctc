@@ -1,0 +1,14 @@
+{
+  "name": "tarianis-irctc-demo",
+  "version": "1.0.0",
+  "description": "Tarianis Irctc — IRCTC-inspired railway train search and reservation simulator (local Node.js + SQLite & Cloudflare Pages static mode).",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "seed": "node server/seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "private": true
+}
