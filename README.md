@@ -7,7 +7,9 @@ A railway train search and reservation simulator inspired by the IRCTC Next-Gene
 
 > **Disclaimer:** This is an educational demo simulator using mock schedules, simulated seat inventory, sample PNRs, and simulated payments. It is **not** affiliated with IRCTC or Indian Railways and does not process real money or travel bookings.
 
-## Deploy Automatically on Cloudflare Pages
+## Deploy Automatically on Cloudflare Pages (Dynamic Mode with D1 SQLite)
+
+This repo includes **`functions/api/[[path]].js`** (Cloudflare Pages Functions) + **`functions/_seed.js`** + **`migrations/0001_init.sql`**.
 
 1. Go to **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
 2. Select **`Aryan772005/Reverse-Engineering-Irctc`**.
@@ -16,7 +18,15 @@ A railway train search and reservation simulator inspired by the IRCTC Next-Gene
    - **Framework preset:** `None`
    - **Build command:** *(leave empty)*
    - **Build output directory:** `public`
-4. Click **Save and Deploy**. Every future `git push` to `main` auto-redeploys!
+4. Click **Save and Deploy**.
+5. To enable **Live Dynamic Mode** (shared cloud SQLite database across all visitors):
+   - Go to **Workers & Pages → D1 SQL Database → Create** (name it e.g. `tarianis-irctc-db`).
+   - Open your Pages project → **Settings → Bindings → Add → D1 database**.
+   - Set **Variable name** to **`DB`** and select `tarianis-irctc-db`.
+   - Click **Redeploy** (or push to `main`). On the very first request, `functions/api/[[path]].js` auto-creates all tables and seeds the 38 stations, 29 trains, demo user (`demo_user` / `demo1234`), and 3 sample PNRs automatically!
+   - *(Optional CLI alternative: copy `wrangler.jsonc.example` to `wrangler.jsonc`, add your `database_id`, and run `npx wrangler d1 execute tarianis-irctc-db --remote --file=migrations/0001_init.sql`.)*
+
+If `DB` is not bound yet, the frontend gracefully falls back to browser-local storage until you bind `DB` and redeploy.
 
 ## Features
 

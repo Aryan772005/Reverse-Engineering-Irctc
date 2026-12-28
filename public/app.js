@@ -105,25 +105,42 @@
   };
 
   // ===================================================================
-  // API Client (auto-switches to Cloudflare Pages static adapter)
+  // API Client (Dynamic: Cloudflare Pages D1 or Local Node.js SQLite;
+  // falls back to browser storage only if no backend / D1 binding exists)
   // ===================================================================
-  let useStaticApi = window.location.hostname.endsWith('.pages.dev');
+  let useStaticApi = false;
 
   async function detectApiMode() {
-    if (!useStaticApi) {
-      try {
-        const res = await fetch('/api/health', { credentials: 'same-origin' });
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || !ct.includes('application/json')) {
-          useStaticApi = true;
-        }
-      } catch {
-        useStaticApi = true;
-      }
-    }
     const badge = document.getElementById('runtimeModeLabel');
+    try {
+      const res = await fetch('/api/health', { credentials: 'same-origin' });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const health = await res.json().catch(() => ({}));
+        if (badge) {
+          badge.textContent = health.mode === 'cloudflare-d1'
+            ? 'Mode: Live Dynamic Cloud (Cloudflare D1)'
+            : 'Mode: Local Node.js + SQLite';
+        }
+        return;
+      }
+      if (res.status === 503 && ct.includes('application/json')) {
+        const info = await res.json().catch(() => ({}));
+        if (info.mode === 'missing-d1') {
+          useStaticApi = true;
+          if (badge) {
+            badge.textContent = 'Mode: Browser Fallback (bind D1 database as DB in Pages Settings to enable live sync)';
+          }
+          toast('D1 binding "DB" not found yet — using browser demo storage until you bind D1 in Cloudflare Pages.', 'info');
+          return;
+        }
+      }
+      useStaticApi = true;
+    } catch {
+      useStaticApi = true;
+    }
     if (badge) {
-      badge.textContent = useStaticApi ? 'Mode: Static Cloud (Browser Storage)' : 'Mode: Local Node.js + SQLite';
+      badge.textContent = 'Mode: Static Cloud (Browser Storage)';
     }
   }
 
