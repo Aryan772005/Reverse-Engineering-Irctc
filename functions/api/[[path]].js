@@ -419,7 +419,7 @@ export async function onRequest(context) {
   const DB = env.DB;
 
   if (!DB) {
-    return errRes(503, 'D1 database binding "DB" is not configured yet. Add a D1 binding named DB in Cloudflare Pages Settings -> Bindings and redeploy.', { mode: 'missing-d1' });
+    return errRes(503, 'D1 database binding "DB" is not configured yet. Add a D1 binding named DB in Cloudflare Settings -> Bindings and redeploy.', { mode: 'missing-d1' });
   }
 
   try {

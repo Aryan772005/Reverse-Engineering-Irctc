@@ -105,7 +105,7 @@
   };
 
   // ===================================================================
-  // API Client (Dynamic: Cloudflare Pages D1 or Local Node.js SQLite;
+  // API Client (Dynamic: Cloudflare Workers/Pages D1 or Local Node SQLite;
   // falls back to browser storage only if no backend / D1 binding exists)
   // ===================================================================
   let useStaticApi = false;
@@ -129,9 +129,9 @@
         if (info.mode === 'missing-d1') {
           useStaticApi = true;
           if (badge) {
-            badge.textContent = 'Mode: Browser Fallback (bind D1 database as DB in Pages Settings to enable live sync)';
+            badge.textContent = 'Mode: Browser Fallback (bind D1 database as DB in Settings -> Bindings to enable live sync)';
           }
-          toast('D1 binding "DB" not found yet — using browser demo storage until you bind D1 in Cloudflare Pages.', 'info');
+          toast('D1 binding "DB" not found yet — using browser demo storage until you bind D1 in Cloudflare Settings.', 'info');
           return;
         }
       }
