@@ -102,13 +102,13 @@ window.GLOBAL_RAIL = (() => {
       <div class="coach-comp-wrap">
         <div class="coach-comp-head">
           <span><strong>Coach Position</strong> <span class="badge-global">DB Style</span></span>
-          <span class="muted" style="font-size:.7rem;">← Engine Direction • PF ${esc(train.from?.platform || '1')} • Quiet Zones marked 🔇</span>
+          <span class="muted" style="font-size:.7rem;">← Engine Direction • PF ${esc(train.from?.platform || '1')} • Quiet Zones marked [Q]</span>
         </div>
         <div class="coach-comp-rail">
           ${seq.map((co) => `
             <div class="comp-car ${co.type}" title="${esc(co.code)} (${esc(co.label)})${co.quiet ? ' — Quiet Zone' : ''}">
               <span class="comp-code">${esc(co.code)}</span>
-              <span class="comp-lbl">${esc(co.label)}${co.quiet ? ' 🔇' : ''}</span>
+              <span class="comp-lbl">${esc(co.label)}${co.quiet ? ' [Q]' : ''}</span>
             </div>
           `).join('')}
         </div>

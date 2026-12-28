@@ -689,42 +689,42 @@
         <h2 class="section-title mt-16">All Rail Services</h2>
         <div class="services-grid">
           <div class="service-tile" data-service="live">
-            <div class="service-icon">🚆</div>
+            <div class="service-icon">${window.RC_ICONS.trainLg}</div>
             <h3>Live Train Status</h3>
             <p>Track train speed, current halt &amp; simulated delay.</p>
           </div>
           <div class="service-tile" data-service="board">
-            <div class="service-icon">📺</div>
+            <div class="service-icon">${window.RC_ICONS.board}</div>
             <h3>Station Board</h3>
             <p>Electronic LED departures &amp; platform board.</p>
           </div>
           <div class="service-tile" data-service="pnr">
-            <div class="service-icon">🎫</div>
+            <div class="service-icon">${window.RC_ICONS.ticket}</div>
             <h3>PNR Status</h3>
             <p>Check booking, berth &amp; confirmation probability.</p>
           </div>
           <div class="service-tile" data-service="schedule">
-            <div class="service-icon">🗓️</div>
+            <div class="service-icon">${window.RC_ICONS.calendarLg}</div>
             <h3>Train Schedule</h3>
             <p>Stop-by-stop route timeline &amp; platforms.</p>
           </div>
           <div class="service-tile" data-service="charts">
-            <div class="service-icon">📊</div>
+            <div class="service-icon">${window.RC_ICONS.chart}</div>
             <h3>Charts / Vacancy</h3>
             <p>Coach-wise vacant berth bars by class.</p>
           </div>
           <div class="service-tile" data-service="tools">
-            <div class="service-icon">🧮</div>
+            <div class="service-icon">${window.RC_ICONS.calc}</div>
             <h3>Fare &amp; Delay Repay</h3>
             <p>Estimate fare, GST, CO₂ &amp; delay compensation.</p>
           </div>
           <div class="service-tile" data-service="bookings">
-            <div class="service-icon">🧾</div>
+            <div class="service-icon">${window.RC_ICONS.receipt}</div>
             <h3>My Bookings</h3>
             <p>ERS e-Tickets, Komfort Check-In &amp; refunds.</p>
           </div>
           <div class="service-tile" data-service="profile">
-            <div class="service-icon">👥</div>
+            <div class="service-icon">${window.RC_ICONS.usersLg}</div>
             <h3>Master List</h3>
             <p>Frequent travelers &amp; Demo RailWallet.</p>
           </div>
@@ -1201,7 +1201,7 @@
           <div class="train-title">
             <span>${esc(t.name)} (${esc(t.number)})</span>
             <span class="type-badge ${esc(badgeClass)}">${esc(t.type)}</span>
-            ${t.pantry ? '<span class="ac-code" title="Pantry Car Available">🍽 Pantry</span>' : ''}
+            ${t.pantry ? `<span class="ac-code" title="Pantry Car Available">${window.RC_ICONS.utensils} Pantry</span>` : ''}
             ${!t.runsOnDate ? '<span class="avail-badge na">Runs other days</span>' : ''}
           </div>
           <div class="runs-on">
@@ -1218,10 +1218,10 @@
 
         <div class="train-card-body">
           <div class="train-meta-pills">
-            <span class="meta-pill eco" title="Switzerland SBB style CO2 savings vs flying">🌿 ${carbon.savedVsFlight} kg CO₂ saved (${carbon.pctVsFlight}% less)</span>
-            <span class="meta-pill crowd-${crowd.cls}" title="UK Trainline style crowding estimate">👥 ${esc(crowd.label)} (${crowd.pct}%)</span>
-            <span class="meta-pill" title="DB style historical punctuality">⏱ ${onTimePct}% On-Time</span>
-            ${split ? `<span class="meta-pill split" title="UK Trainline SplitSave estimate">✂ SplitSave: ~${formatINR(split.saving)} via ${esc(split.splitAt)}</span>` : ''}
+            <span class="meta-pill eco" title="Switzerland SBB style CO2 savings vs flying">${window.RC_ICONS.leaf} ${carbon.savedVsFlight} kg CO₂ saved (${carbon.pctVsFlight}% less)</span>
+            <span class="meta-pill crowd-${crowd.cls}" title="UK Trainline style crowding estimate">${window.RC_ICONS.users} ${esc(crowd.label)} (${crowd.pct}%)</span>
+            <span class="meta-pill" title="DB style historical punctuality">${window.RC_ICONS.clock} ${onTimePct}% On-Time</span>
+            ${split ? `<span class="meta-pill split" title="UK Trainline SplitSave estimate">${window.RC_ICONS.scissors} SplitSave: ~${formatINR(split.saving)} via ${esc(split.splitAt)}</span>` : ''}
           </div>
 
           <div class="train-timing">
@@ -1259,10 +1259,10 @@
 
           <div class="flex gap-8 wrap mt-8">
             <button type="button" class="btn btn-ghost btn-sm" data-toggle-extra="${esc(t.number)}:coach">
-              🚆 ${extraMode === 'coach' ? 'Hide' : 'Coach Position'} <span class="badge-global de">DB</span>
+              ${window.RC_ICONS.trainSm} ${extraMode === 'coach' ? 'Hide' : 'Coach Position'} <span class="badge-global de">DB</span>
             </button>
             <button type="button" class="btn btn-ghost btn-sm" data-toggle-extra="${esc(t.number)}:mm">
-              🚇 ${extraMode === 'mm' ? 'Hide' : 'Last-Mile Transfers'} <span class="badge-global ch">SBB</span>
+              ${window.RC_ICONS.metro} ${extraMode === 'mm' ? 'Hide' : 'Last-Mile Transfers'} <span class="badge-global ch">SBB</span>
             </button>
             <label class="check-item" style="margin-left:auto;">
               <input type="checkbox" data-compare-chk="${esc(t.number)}" ${inCompare ? 'checked' : ''} /> Compare
@@ -1274,15 +1274,15 @@
             <div class="multimodal-grid">
               <div class="mm-box">
                 <h4>Origin: ${esc(t.from.name)} (${esc(t.from.code)})</h4>
-                <div class="mm-row">🚇 <span>${esc(fromLinks.metro)}</span></div>
-                <div class="mm-row">🚕 <span>${esc(fromLinks.cab)}</span></div>
-                <div class="mm-row">🚌 <span>${esc(fromLinks.bus)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.metro} <span>${esc(fromLinks.metro)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.car} <span>${esc(fromLinks.cab)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.bus} <span>${esc(fromLinks.bus)}</span></div>
               </div>
               <div class="mm-box">
                 <h4>Destination: ${esc(t.to.name)} (${esc(t.to.code)})</h4>
-                <div class="mm-row">🚇 <span>${esc(toLinks.metro)}</span></div>
-                <div class="mm-row">🚕 <span>${esc(toLinks.cab)}</span></div>
-                <div class="mm-row">🚌 <span>${esc(toLinks.bus)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.metro} <span>${esc(toLinks.metro)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.car} <span>${esc(toLinks.cab)}</span></div>
+                <div class="mm-row">${window.RC_ICONS.bus} <span>${esc(toLinks.bus)}</span></div>
               </div>
             </div>
           ` : ''}
@@ -1627,7 +1627,7 @@
                               data-seat-id="${esc(id)}" ${s.occupied ? 'disabled' : ''}
                               title="${esc(id)} (${s.label}, ${s.facing}${s.attrs.length ? ' • ' + s.attrs.join(', ') : ''})">
                         <div>${s.no} <span style="opacity:.75">${s.label}</span></div>
-                        <div style="font-size:.6rem;font-weight:600;opacity:.8">${s.attrs.includes('Power') ? '⚡' : ''}${s.attrs.includes('Table') ? '🍽' : ''}${s.facing === 'FWD' ? '↑' : '↓'}</div>
+                        <div style="font-size:.6rem;font-weight:600;opacity:.8">${s.attrs.includes('Power') ? window.RC_ICONS.bolt : ''}${s.attrs.includes('Table') ? ' T' : ''}${s.facing === 'FWD' ? ' ↑' : ' ↓'}</div>
                       </button>
                     `;
                   }).join('')}
@@ -2075,7 +2075,7 @@
 
               <div class="live-track-bar" style="margin-top:28px">
                 <div class="live-track-fill" style="width:${ls.progressPct}%"></div>
-                <span class="live-train-pin" style="left:${ls.progressPct}%">🚆 ${esc(ls.train.number)} • ${ls.progressPct}%</span>
+                <span class="live-train-pin" style="left:${ls.progressPct}%">${window.RC_ICONS.trainSm} ${esc(ls.train.number)} • ${ls.progressPct}%</span>
               </div>
               <div class="flex justify-between muted">
                 <span><strong>${esc(ls.stops[0]?.station_code)}</strong> (${esc(ls.stops[0]?.departure_time)})</span>
@@ -2179,15 +2179,15 @@
         <div class="multimodal-grid mt-12">
           <div class="mm-box">
             <h4>Station Connectivity <span class="badge-global ch">SBB Style</span></h4>
-            <div class="mm-row">🚇 <span>${esc(links.metro)}</span></div>
-            <div class="mm-row">🚕 <span>${esc(links.cab)}</span></div>
-            <div class="mm-row">🚌 <span>${esc(links.bus)}</span></div>
+            <div class="mm-row">${window.RC_ICONS.metro} <span>${esc(links.metro)}</span></div>
+            <div class="mm-row">${window.RC_ICONS.car} <span>${esc(links.cab)}</span></div>
+            <div class="mm-row">${window.RC_ICONS.bus} <span>${esc(links.bus)}</span></div>
           </div>
           <div class="mm-box">
             <h4>Station Facilities</h4>
-            <div class="mm-row">📶 <span>Free High-Speed RailWiFi: ${links.wifi ? 'Available' : 'Limited'}</span></div>
-            <div class="mm-row">♿ <span>Wheelchair ramps, lifts &amp; battery buggies on major platforms</span></div>
-            <div class="mm-row">🍽 <span>Executive Lounge, Food Court &amp; Water Vending Machines</span></div>
+            <div class="mm-row">${window.RC_ICONS.wifi} <span>Free High-Speed RailWiFi: ${links.wifi ? 'Available' : 'Limited'}</span></div>
+            <div class="mm-row">${window.RC_ICONS.access} <span>Wheelchair ramps, lifts &amp; battery buggies on major platforms</span></div>
+            <div class="mm-row">${window.RC_ICONS.utensils} <span>Executive Lounge, Food Court &amp; Water Vending Machines</span></div>
           </div>
         </div>
       </div>
@@ -2265,9 +2265,9 @@
             <div class="card-header"><h3>CO₂ Impact Comparison <span class="badge-global ch">Switzerland SBB</span></h3></div>
             <div class="card-body">
               <div class="field mb-12"><label>Trip Distance (km)</label><input id="co2Dist" type="number" class="input" min="50" max="4000" value="${t.co2Dist}" /></div>
-              <div class="fare-row"><span>🚆 Train (Electric Rail)</span><strong style="color:var(--green)">${co2.railKg} kg CO₂</strong></div>
-              <div class="fare-row"><span>🚗 Petrol Car</span><span>${co2.carKg} kg CO₂</span></div>
-              <div class="fare-row"><span>✈ Commercial Flight</span><span style="color:var(--red)">${co2.flightKg} kg CO₂</span></div>
+              <div class="fare-row"><span>${window.RC_ICONS.trainSm} Train (Electric Rail)</span><strong style="color:var(--green)">${co2.railKg} kg CO₂</strong></div>
+              <div class="fare-row"><span>${window.RC_ICONS.car} Petrol Car</span><span>${co2.carKg} kg CO₂</span></div>
+              <div class="fare-row"><span>${window.RC_ICONS.plane} Commercial Flight</span><span style="color:var(--red)">${co2.flightKg} kg CO₂</span></div>
               <div class="kpi-card green mt-12">
                 <div class="kpi-val">${co2.savedVsFlight} kg saved</div>
                 <div class="kpi-lbl">${co2.pctVsFlight}% Lower Emissions Than Flying</div>
