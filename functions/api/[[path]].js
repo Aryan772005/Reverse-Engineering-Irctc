@@ -260,7 +260,7 @@ const ensureReady = async (DB) => {
     const { hash, salt } = await hashPassword('demo1234');
     await DB.prepare(
       'INSERT OR IGNORE INTO users (username, email, full_name, phone, password_hash, password_salt, wallet_balance, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind('demo_user', 'demo@tarianis-irctc.local', 'Aarav Sharma', '9876543210', hash, salt, 25000, now).run();
+    ).bind('demo_user', 'demo@tarianis-railway.local', 'Aarav Sharma', '9876543210', hash, salt, 25000, now).run();
     const u = await DB.prepare('SELECT id FROM users WHERE username = ?').bind('demo_user').first();
     if (u) {
       await DB.batch([
@@ -291,7 +291,7 @@ const ensureReady = async (DB) => {
         const fare = calcFare({ trainClass: tc, distanceKm: ts.distance_km - fs.distance_km, quota: sb.quota, passengers: sb.pax.map((p) => ({ age: p.age, food_pref: p.food })), travelInsurance: true, cateringIncluded: Boolean(tr.catering_included) });
         const stmts = [
           DB.prepare(`INSERT OR IGNORE INTO bookings (pnr, transaction_id, user_id, train_number, from_code, to_code, boarding_code, journey_date, arrival_date, class_code, quota, status, total_fare, fare_breakdown_json, contact_email, contact_phone, payment_method, travel_insurance, auto_upgrade, refund_amount, chart_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 'CHART NOT PREPARED', ?)`)
-            .bind(sb.pnr, sb.tx, u.id, sb.train, sb.from, sb.to, sb.from, jDate, arrDate, sb.cls, sb.quota, sb.status, fare.grandTotal, JSON.stringify(fare), 'demo@tarianis-irctc.local', '9876543210', 'Demo UPI', now),
+            .bind(sb.pnr, sb.tx, u.id, sb.train, sb.from, sb.to, sb.from, jDate, arrDate, sb.cls, sb.quota, sb.status, fare.grandTotal, JSON.stringify(fare), 'demo@tarianis-railway.local', '9876543210', 'Demo UPI', now),
         ];
         sb.pax.forEach((p, idx) => {
           stmts.push(
@@ -426,7 +426,7 @@ export async function onRequest(context) {
     await ensureReady(DB);
 
     if (method === 'GET' && pathname === '/api/health') {
-      return jsonRes(200, { ok: true, mode: 'cloudflare-d1', service: 'Tarianis Irctc Dynamic Cloud', now: new Date().toISOString() });
+      return jsonRes(200, { ok: true, mode: 'cloudflare-d1', service: 'Tarianis Demo Railway Cloud', now: new Date().toISOString() });
     }
 
     if (method === 'GET' && pathname === '/api/meta') {

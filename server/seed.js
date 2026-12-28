@@ -388,7 +388,7 @@ const TRAINS = [
 const ALERTS = [
   {
     title: 'Demo Simulator Notice',
-    message: 'RailConnect is a local educational clone with simulated schedules, seat inventory, PNR status, and payments. Not affiliated with IRCTC or Indian Railways.',
+    message: 'Tarianis Demo Railway is an independent educational simulator with mock schedules, seat inventory, PNR status, and payments. Not affiliated with any official railway operator.',
     severity: 'warning',
   },
   {
@@ -535,7 +535,7 @@ function seedDatabase({ force = false } = {}) {
       const { hash, salt } = hashPassword('demo1234');
       const r = db.prepare(
         'INSERT INTO users (username, email, full_name, phone, password_hash, password_salt, wallet_balance, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-      ).run('demo_user', 'demo@railconnect.local', 'Aarav Sharma', '9876543210', hash, salt, 25000, now);
+      ).run('demo_user', 'demo@tarianis-railway.local', 'Aarav Sharma', '9876543210', hash, salt, 25000, now);
       demoUserId = Number(r.lastInsertRowid);
     } else {
       demoUserId = existingUser.id;
@@ -639,7 +639,7 @@ function seedDatabase({ force = false } = {}) {
       insertBooking.run(
         sb.pnr, sb.tx, demoUserId, sb.train, sb.from, sb.to, sb.from,
         jDate, arrDate, sb.cls, sb.quota, sb.status, fare.grandTotal, JSON.stringify(fare),
-        'demo@railconnect.local', '9876543210', 'Demo UPI', 1, 0,
+        'demo@tarianis-railway.local', '9876543210', 'Demo UPI', 1, 0,
         0, sb.chart, now
       );
 
@@ -656,7 +656,7 @@ function seedDatabase({ force = false } = {}) {
 if (require.main === module) {
   const force = process.argv.includes('--force');
   seedDatabase({ force });
-  console.log(`Seeded RailConnect database successfully${force ? ' (forced reset)' : ''}.`);
+  console.log(`Seeded Tarianis Demo Railway database successfully${force ? ' (forced reset)' : ''}.`);
 }
 
 module.exports = { seedDatabase, ensureInventory, formatDateOffset };

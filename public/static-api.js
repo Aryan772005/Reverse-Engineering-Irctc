@@ -6,8 +6,8 @@
  * Persists demo inventory, users, master passengers, and bookings in localStorage.
  */
 (() => {
-  const STORE_KEY = 'tarianis_irctc_demo_store_v1';
-  const SESSION_KEY = 'tarianis_irctc_demo_session_v1';
+  const STORE_KEY = 'tarianis_demo_railway_store_v1';
+  const SESSION_KEY = 'tarianis_demo_railway_session_v1';
 
   const seed = () => window.RC_SEED || { CLASS_META: {}, QUOTA_META: {}, stations: [], trains: [], alerts: [] };
 
@@ -205,7 +205,7 @@
       nextPaxId: 10,
       inventory: {},
       users: [
-        { id: 1, username: 'demo_user', email: 'demo@tarianis-irctc.local', full_name: 'Aarav Sharma', phone: '9876543210', salt, pass_hash: demoPassHash('demo1234', salt), wallet_balance: 25000, created_at: now },
+        { id: 1, username: 'demo_user', email: 'demo@tarianis-railway.local', full_name: 'Aarav Sharma', phone: '9876543210', salt, pass_hash: demoPassHash('demo1234', salt), wallet_balance: 25000, created_at: now },
       ],
       masterPassengers: [
         { id: 1, user_id: 1, name: 'Aarav Sharma', age: 29, gender: 'M', berth_pref: 'LB', food_pref: 'VEG', created_at: now },
@@ -226,7 +226,7 @@
         pnr, transaction_id: tx, user_id: 1, train_number: trainNum, from_code: from, to_code: to, boarding_code: from,
         journey_date: todayISO(offset), arrival_date: seg.arrivalDate, class_code: cls, quota, status,
         total_fare: fare.grandTotal, fare_breakdown_json: JSON.stringify(fare),
-        contact_email: 'demo@tarianis-irctc.local', contact_phone: '9876543210', payment_method: 'Demo UPI',
+        contact_email: 'demo@tarianis-railway.local', contact_phone: '9876543210', payment_method: 'Demo UPI',
         travel_insurance: 1, auto_upgrade: 0, refund_amount: 0, chart_status: 'CHART NOT PREPARED', created_at: now, cancelled_at: null,
         passengers: paxList.map((p, idx) => ({
           id: initial.nextPaxId++, pnr, seq: idx + 1, name: p.name, age: p.age, gender: p.gender,
@@ -339,7 +339,7 @@
         classes: CLASS_META,
         quotas: QUOTA_META,
         alerts: alerts.map((a, idx) => idx === 0
-          ? { ...a, title: 'Tarianis Irctc — Cloud Demo Mode', message: 'Running directly on Cloudflare Pages using your browser storage for bookings, seat inventory, PNR status, and demo payments. Not affiliated with official IRCTC.' }
+          ? { ...a, title: 'Tarianis Demo Railway — Cloud Demo Mode', message: 'Running on Cloudflare using your browser storage for simulated bookings, seat inventory, PNR status, and demo payments. Independent educational simulator.' }
           : a),
         popularRoutes: [
           { from: 'NDLS', to: 'MMCT', label: 'New Delhi → Mumbai Central' },

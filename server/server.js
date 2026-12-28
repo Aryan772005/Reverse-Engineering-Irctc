@@ -248,7 +248,7 @@ async function handleApi(req, res, urlObj) {
 
   // --- Metadata & Health ---
   if (method === 'GET' && pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true, service: 'Tarianis Irctc Simulator', now: new Date().toISOString() });
+    return sendJson(res, 200, { ok: true, service: 'Tarianis Demo Railway', now: new Date().toISOString() });
   }
 
   if (method === 'GET' && pathname === '/api/meta') {
@@ -976,6 +976,6 @@ const server = http.createServer(async (req, res) => {
 
 const HOST = process.env.HOST || '127.0.0.1';
 server.listen(PORT, HOST, () => {
-  console.log(`Tarianis Irctc Demo Server running at http://${HOST}:${PORT}/`);
+  console.log(`Tarianis Demo Railway Server running at http://${HOST}:${PORT}/`);
   console.log('Demo account: username=demo_user  password=demo1234');
 });

@@ -588,7 +588,7 @@
           </div>
 
           <div class="hero-right">
-            <h2>TARIANIS IRCTC</h2>
+            <h2>TARIANIS DEMO RAILWAY</h2>
             <p class="hero-tagline">India + Japan + Europe + Switzerland + China Rail UX Combined</p>
             <div class="hero-illustration">
               <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;color:#ffd5b8;">Popular Simulated Routes</div>
@@ -623,7 +623,7 @@
           </div>
         ` : ''}
 
-        <h2 class="section-title mt-16">Global Rail Innovations Built Into Tarianis Irctc</h2>
+        <h2 class="section-title mt-16">Global Rail Innovations Built Into Tarianis Demo Railway</h2>
         <div class="global-matrix">
           <div class="gm-card">
             <div>
@@ -662,7 +662,7 @@
           </div>
           <div class="gm-card">
             <div>
-              <div class="gm-head"><h3 class="gm-title">Quotas, RAC/WL &amp; ERS e-Ticket</h3><span class="badge-global in">India IRCTC</span></div>
+              <div class="gm-head"><h3 class="gm-title">Quotas, RAC/WL &amp; ERS e-Ticket</h3><span class="badge-global in">India Style</span></div>
               <p class="gm-desc mt-8">Full General/Tatkal/Premium Tatkal/Ladies/Senior/Divyaang quotas, waitlist confirmation probability, Master List autofill, e-Catering &amp; printable ERS slip.</p>
             </div>
             <button type="button" class="btn btn-outline btn-sm" data-nav="pnr-status">Check Sample PNR →</button>
@@ -1638,7 +1638,7 @@
           </div>
 
           <div class="mt-12">
-            <strong style="color:var(--navy);font-size:.88rem;">Optional e-Catering Pre-Order <span class="badge-global in">IRCTC</span> <span class="badge-global jp">Ekiben</span></strong>
+            <strong style="color:var(--navy);font-size:.88rem;">Optional e-Catering Pre-Order <span class="badge-global in">Onboard</span> <span class="badge-global jp">Ekiben</span></strong>
             <div class="catering-grid">
               ${window.GLOBAL_RAIL.CATERING_MENU.map((m) => `
                 <div class="meal-card ${b.selectedMealId === m.id ? 'selected' : ''}" data-meal-pick="${esc(m.id)}">
@@ -1931,7 +1931,7 @@
         <div class="ers-ticket">
           <div class="ers-header">
             <div>
-              <div style="font-size:1.25rem;font-weight:800;">Tarianis Irctc e-Ticket (DEMO SIMULATOR)</div>
+              <div style="font-size:1.25rem;font-weight:800;">Tarianis Demo Railway e-Ticket (SIMULATOR)</div>
               <div style="font-size:.82rem;opacity:.88;">Transaction ID: ${esc(t.transaction_id)} • Booked: ${esc(new Date(t.created_at).toLocaleString('en-IN'))}</div>
             </div>
             <div style="text-align:right">
@@ -2221,7 +2221,7 @@
         <h2 style="margin:0 0 14px;color:var(--navy)">Fare, Delay Repay &amp; Sustainability Tools</h2>
         <div class="tools-grid">
           <div class="card">
-            <div class="card-header"><h3>Fare &amp; GST Estimator <span class="badge-global in">IRCTC</span></h3></div>
+            <div class="card-header"><h3>Fare &amp; GST Estimator <span class="badge-global in">India Style</span></h3></div>
             <div class="card-body">
               <div class="search-form-grid">
                 <div class="field full"><label>Distance (km)</label><input id="tlDist" type="number" class="input" min="50" max="4000" value="${t.calcDist}" /></div>
@@ -2288,7 +2288,7 @@
                   <tr><td>2S</td><td>${formatINR(60)}</td><td>11:00 AM IST</td></tr>
                 </tbody>
               </table>
-              <p class="muted mt-8" style="font-size:.75rem;">Reference slabs simulated inside Tarianis Irctc cancellation engine.</p>
+              <p class="muted mt-8" style="font-size:.75rem;">Reference slabs simulated inside Tarianis Demo Railway cancellation engine.</p>
             </div>
           </div>
         </div>
@@ -2848,7 +2848,7 @@
         Accounts are stored locally in SQLite with salted scrypt hashing. Do not reuse real passwords.
       </p>
     `;
-    openModal(isReg ? 'Create Local Demo Account' : 'Sign In to Tarianis Irctc Demo', html, true);
+    openModal(isReg ? 'Create Local Demo Account' : 'Sign In to Tarianis Demo Railway', html, true);
 
     document.getElementById('tabLogin').addEventListener('click', () => openAuthModal('login', onSuccess));
     document.getElementById('tabRegister').addEventListener('click', () => openAuthModal('register', onSuccess));

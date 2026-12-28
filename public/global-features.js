@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * Tarianis Irctc — Global Rail UX Feature Suite
+ * Tarianis Demo Railway — Global Rail UX Feature Suite
  * Interactive patterns inspired by:
  *  - Japan SmartEX (Interactive Coach & Seat Map Picker)
  *  - Germany DB Navigator (Coach Composition Bar, Komfort Check-In, Best-Price Matrix)
  *  - UK Trainline / LNER (SplitSave Estimator, Crowding Meter, Delay Repay)
  *  - Switzerland SBB (Multimodal Last-Mile Connections, CO2 Savings vs Flight/Car)
  *  - China 12306 (Seat Letter Preference Grid, Waitlist Auto-Queue)
- *  - India IRCTC (Live Station Departure Board, Fare/Refund Calculator, e-Catering)
+ *  - India Style (Live Station Departure Board, Fare/Refund Calculator, e-Catering)
  */
 window.GLOBAL_RAIL = (() => {
   const CURRENCIES = {
